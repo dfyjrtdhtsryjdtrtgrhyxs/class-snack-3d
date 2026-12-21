@@ -325,21 +325,23 @@ function initScene() {
     const shirts = [0x7fa8d6, 0xe8a3c0, 0x7fa8d6, 0xe8a3c0, 0x7fa8d6];
     const hairs = [0x2b2018, 0x4a2f1d, 0x2b2018, 0x6b4423, 0x2b2018];
     const n = makeKid({ shirt: shirts[i], hair: hairs[i], scale: 0.95 });
-    n.position.set(npcXs[i], 0, -1.4);
-    scene.add(n); scene.add(makeDesk(npcXs[i], -1.4, true));
+    n.position.set(npcXs[i], 0, -1.55);
+    n.rotation.y = Math.PI;
+    scene.add(n); scene.add(makeDesk(npcXs[i], -1.05, true));
     npcGroups.push(n);
     const star = box(0.25, 0.25, 0.25, new THREE.MeshLambertMaterial({ color: 0xffd23f }));
-    star.position.set(npcXs[i], 1.7, -1.4); star.visible = false;
+    star.position.set(npcXs[i], 1.7, -1.55); star.visible = false;
     scene.add(star); npcStars.push(star);
   }
   // 后排同学（错开）
   for (let i = 0; i < backXs.length; i++) {
     const n = makeKid({ shirt: i % 2 ? 0xe8a3c0 : 0x7fa8d6, hair: 0x3a2a1a, scale: 0.95 });
-    n.position.set(backXs[i], 0, 0.1);
-    scene.add(n); scene.add(makeDesk(backXs[i], 0.1, true));
+    n.position.set(backXs[i], 0, 0.0);
+    n.rotation.y = Math.PI;
+    scene.add(n); scene.add(makeDesk(backXs[i], 0.5, true));
     npcGroups.push(n);
     const star = box(0.25, 0.25, 0.25, new THREE.MeshLambertMaterial({ color: 0xffd23f }));
-    star.position.set(backXs[i], 1.7, 0.1); star.visible = false;
+    star.position.set(backXs[i], 1.7, 0.0); star.visible = false;
     scene.add(star); npcStars.push(star);
   }
 
@@ -371,6 +373,8 @@ function reset() {
   yaw = 0; pitch = 0;
   teacherBodyMat.color.setHex(0x34495e);
   teacher.position.x = 0;
+  teacher.rotation.y = Math.PI;
+  npcGroups.forEach(n => n.rotation.y = Math.PI);
   npcStars.forEach(s => s.visible = false);
 }
 
@@ -391,12 +395,12 @@ function updateEat(dt) {
   else if (teacherMode === 'warning' && teacherT <= 0) { teacherMode = 'face'; teacherT = 1.3 + Math.random() * 1.2; }
   else if (teacherMode === 'face' && teacherT <= 0) { teacherMode = 'back'; teacherT = 2 + Math.random() * 2; }
 
-  teacher.rotation.y = teacherMode === 'face' ? Math.PI : 0;
+  teacher.rotation.y = teacherMode === 'face' ? 0 : Math.PI;
   setFace(teacher, teacherMode === 'face' ? 'angry' : 'normal');
   const watched = teacherMode === 'face';
 
-  // 同学转头：吃东西时看向玩家
-  const lookTarget = eating ? Math.PI : 0;
+  // 同学转头：吃东西时转头看向玩家，平时背对玩家看黑板
+  const lookTarget = eating ? 0 : Math.PI;
   for (const n of npcGroups) {
     n.rotation.y += (lookTarget - n.rotation.y) * Math.min(1, dt * 4);
     setFace(n, eating ? 'watch' : 'normal');
