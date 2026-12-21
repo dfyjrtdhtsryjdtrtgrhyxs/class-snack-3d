@@ -25,20 +25,33 @@
   #ovBtn { margin-top: 10px; background: #f5b041; border-radius: 16px; padding: 15px 38px; font-size: 18px; }
   #flash { position: fixed; inset: 0; background: rgba(231,76,60,.4); opacity: 0; pointer-events: none; z-index: 4; }
   .tip { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); color: rgba(255,255,255,.75); font-size: 13px; z-index: 5; }
+  .qte { position: fixed; left: 50%; top: 13%; transform: translateX(-50%); width: 82%; z-index: 5; display: none; }
+  .qte.show { display: block; }
+  .qte-title { color: #fff; font-size: 13px; text-align: center; margin-bottom: 6px; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+  .qte-bar { position: relative; height: 18px; background: rgba(0,0,0,.5); border: 1px solid rgba(255,255,255,.35); border-radius: 10px; overflow: hidden; }
+  .qte-zone { position: absolute; top: 0; bottom: 0; background: #ffd23f; border-radius: 6px; }
+  .qte-cursor { position: absolute; top: -2px; bottom: -2px; width: 3px; background: #fff; box-shadow: 0 0 6px rgba(255,255,255,.9); }
+  #btnLock { background: #27ae60; border-radius: 16px; padding: 18px 30px; font-size: 19px; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+  #btnLock:active { background: #2ecc71; }
+  .controls { gap: 16px; }
 </style>
 </head>
 <body>
 <canvas id="cv"></canvas>
 <div class="hud"><span id="score">得分 0</span><div class="right"><span id="status"></span><button id="fsBtn">全屏</button></div></div>
 <div id="msg"></div>
-<div class="controls"><button id="btnEat">按住 偷吃</button></div>
+<div class="qte" id="qte">
+  <div class="qte-title">等游标滑进黄色区域，点「锁定」</div>
+  <div class="qte-bar"><div class="qte-zone" id="qteZone"></div><div class="qte-cursor" id="qteCursor"></div></div>
+</div>
+<div class="controls"><button id="btnEat">按住 偷吃</button><button id="btnLock">锁定</button></div>
 <button class="move" id="btnLeft">◀</button>
 <button class="move" id="btnRight">▶</button>
 <div class="tip" id="tip">单指 / 鼠标按住拖拽可转动视角</div>
 <div id="flash"></div>
 <div id="overlay">
   <div id="ovTitle">课堂偷吃大战 3D · 精修版</div>
-  <div id="ovSub">你坐在教室最后一排，老师背对黑板时快吃，回头前松开藏好<br>吃东西会被旁边同学转头注意到；被抓 3 次 → 老师暴怒拿书砸全班<br>拖拽环视教室，左右移动躲开飞书</div>
+  <div id="ovSub">按住偷吃推进进度，等游标滑进黄色区域点「锁定」才算吃到一口<br>错过黄区或点偏会露馅：出声、全班转头、被老师发现一次<br>被抓 3 次 → 老师暴怒拿书砸全班；拖拽环视，左右移动躲开飞书</div>
   <button id="ovBtn">开始上课</button>
 </div>
 
@@ -51,8 +64,12 @@ const statusEl = document.getElementById('status');
 const msgEl = document.getElementById('msg');
 const flashEl = document.getElementById('flash');
 const btnEat = document.getElementById('btnEat');
+const btnLock = document.getElementById('btnLock');
 const btnLeft = document.getElementById('btnLeft');
 const btnRight = document.getElementById('btnRight');
+const qteEl = document.getElementById('qte');
+const qteZone = document.getElementById('qteZone');
+const qteCursor = document.getElementById('qteCursor');
 const overlay = document.getElementById('overlay');
 const ovTitle = document.getElementById('ovTitle');
 const ovSub = document.getElementById('ovSub');
@@ -63,7 +80,8 @@ const tipEl = document.getElementById('tip');
 // ---------- 游戏状态 ----------
 let state = 'menu';
 let score = 0, bites = 0;
-let eating = false, detect = 0, strikes = 0, lockout = 0, snackFill = 0;
+let eating = false, detect = 0, strikes = 0, lockout = 0;
+let fill = 0, zStart = 0.25, zEnd = 0.55, watchT = 0;
 let teacherMode = 'back', teacherT = 2.2;
 let px = 0, hp = 3, rageT = 0, spawnT = 0;
 let msgT = 0, flashV = 0;
@@ -363,9 +381,16 @@ function onResize() {
 }
 
 // ---------- 逻辑 ----------
+function newZone() {
+  zStart = 0.15 + Math.random() * 0.55;
+  zEnd = Math.min(0.95, zStart + 0.14 + Math.random() * 0.18);
+  fill = 0;
+}
+
 function reset() {
   score = 0; bites = 0;
-  eating = false; detect = 0; strikes = 0; lockout = 0; snackFill = 0;
+  eating = false; detect = 0; strikes = 0; lockout = 0; watchT = 0;
+  newZone();
   teacherMode = 'back'; teacherT = 2.2;
   px = 0; hp = 3; rageT = 30; spawnT = 0;
   books.forEach(b => scene.remove(b));
@@ -387,8 +412,27 @@ function enterRage() {
   say('老师暴怒！拿书朝你砸过来，左右躲开！', 2.5);
 }
 
+function failQTE() {
+  strikes++;
+  eating = false; lockout = 1.3; flashV = 0.5; watchT = 2.5; fill = 0;
+  badBuzz();
+  say(strikes >= 3 ? '露馅第 3 次！' : '露馅了！全班都看过来了！（' + strikes + '/3）', 1.8);
+  if (strikes >= 3) enterRage();
+}
+
+function lock() {
+  if (state !== 'eat' || lockout > 0) return;
+  if (fill >= zStart && fill <= zEnd) {
+    bites++; score += 10; crunch(); newZone();
+    say('咔嚓！吃到一口 +10', 0.9);
+  } else {
+    failQTE();
+  }
+}
+
 function updateEat(dt) {
   if (lockout > 0) { lockout -= dt; eating = false; }
+  if (watchT > 0) watchT -= dt;
 
   teacherT -= dt;
   if (teacherMode === 'back' && teacherT <= 0) { teacherMode = 'warning'; teacherT = 0.5; }
@@ -399,11 +443,11 @@ function updateEat(dt) {
   setFace(teacher, teacherMode === 'face' ? 'angry' : 'normal');
   const watched = teacherMode === 'face';
 
-  // 同学转头：吃东西时转头看向玩家，平时背对玩家看黑板
-  const lookTarget = eating ? 0 : Math.PI;
+  // 同学转头：吃东西或露馅后转头看向玩家，平时背对玩家看黑板
+  const lookTarget = (eating || watchT > 0) ? 0 : Math.PI;
   for (const n of npcGroups) {
     n.rotation.y += (lookTarget - n.rotation.y) * Math.min(1, dt * 4);
-    setFace(n, eating ? 'watch' : 'normal');
+    setFace(n, lookTarget === 0 ? 'watch' : 'normal');
   }
 
   if (eating && lockout <= 0) {
@@ -417,12 +461,8 @@ function updateEat(dt) {
       }
     } else {
       detect = Math.max(0, detect - dt * 1.5);
-      snackFill += dt / 0.9;
-      if (snackFill >= 1) {
-        snackFill = 0; bites++; score += 10;
-        crunch();
-        say('咔嚓！吃到一口 +10', 0.9);
-      }
+      fill += dt / 2.4;
+      if (fill > zEnd) failQTE(); // 错过黄色区域，露馅
     }
   } else {
     detect = Math.max(0, detect - dt * 1.2);
@@ -493,21 +533,31 @@ function updateHUD() {
     for (let i = 0; i < 3; i++) s += i < strikes ? '💢' : '❤️';
     statusEl.textContent = s;
     btnEat.style.display = 'block';
+    btnLock.style.display = 'block';
+    qteEl.classList.add('show');
+    qteZone.style.left = (zStart * 100) + '%';
+    qteZone.style.width = ((zEnd - zStart) * 100) + '%';
+    qteCursor.style.left = (Math.min(1, fill) * 100) + '%';
     btnLeft.classList.remove('show'); btnRight.classList.remove('show');
     tipEl.style.display = 'block';
   } else if (state === 'rage') {
     statusEl.textContent = '❤️'.repeat(Math.max(0, hp)) + '  ' + Math.ceil(rageT) + 's';
     btnEat.style.display = 'none';
+    btnLock.style.display = 'none';
+    qteEl.classList.remove('show');
     btnLeft.classList.add('show'); btnRight.classList.add('show');
     tipEl.style.display = 'none';
   } else {
     btnEat.style.display = 'none';
+    btnLock.style.display = 'none';
+    qteEl.classList.remove('show');
     btnLeft.classList.remove('show'); btnRight.classList.remove('show');
   }
 }
 
 // ---------- 输入 ----------
 hold(btnEat, () => { if (state === 'eat') eating = true; }, () => eating = false);
+btnLock.addEventListener('pointerdown', e => { e.preventDefault(); lock(); });
 hold(btnLeft, () => touchL = true, () => touchL = false);
 hold(btnRight, () => touchR = true, () => touchR = false);
 
