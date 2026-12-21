@@ -188,48 +188,59 @@ function setFace(g, mood) {
 function makeKid(o) {
   const g = new THREE.Group();
   const skin = o.skin || 0xf2c9a4;
+  const skinMat = new THREE.MeshLambertMaterial({ color: skin });
   const shirtMat = new THREE.MeshLambertMaterial({ color: o.shirt });
   const legMat = new THREE.MeshLambertMaterial({ color: 0x3a3f55 });
-  const legL = cyl(0.06, 0.06, 0.22, legMat); legL.position.set(-0.12, 0.11, 0);
-  const legR = legL.clone(); legR.position.x = 0.12;
-  const body = cyl(0.26, 0.3, 0.5, shirtMat); body.position.y = 0.45;
-  const armL = cyl(0.05, 0.05, 0.3, shirtMat); armL.position.set(-0.3, 0.5, 0); armL.rotation.z = 0.25;
-  const armR = armL.clone(); armR.position.x = 0.3; armR.rotation.z = -0.25;
-  const head = sph(0.34, new THREE.MeshLambertMaterial({ color: skin })); head.position.y = 1.12;
+
+  // 短粗小腿
+  const legL = cyl(0.07, 0.06, 0.24, legMat); legL.position.set(-0.13, 0.12, 0);
+  const legR = legL.clone(); legR.position.x = 0.13;
+  // 圆滚滚宝宝躯干 + 小肚子
+  const body = cyl(0.24, 0.28, 0.46, shirtMat); body.position.y = 0.5;
+  const belly = sph(0.2, shirtMat); belly.position.set(0, 0.44, 0.08); belly.scale.set(1, 0.9, 0.8);
+  // 手臂贴近身体两侧，下端微垂，加小手
+  const armL = cyl(0.055, 0.05, 0.28, shirtMat); armL.position.set(-0.27, 0.52, 0); armL.rotation.z = 0.18;
+  const armR = armL.clone(); armR.position.x = 0.27; armR.rotation.z = -0.18;
+  const handL = sph(0.06, skinMat); handL.position.set(-0.3, 0.36, 0);
+  const handR = handL.clone(); handR.position.x = 0.3;
+
+  // 头
+  const head = sph(0.32, skinMat); head.position.y = 1.1;
+
+  // 头发：头顶小半球（只盖头顶），额上薄刘海，后脑发片；都不压眼睛
   const hairMat = new THREE.MeshLambertMaterial({ color: o.hair });
-  // 头顶半球：只盖头顶，不垂到脸前
-  const hairTop = new THREE.Mesh(new THREE.SphereGeometry(0.365, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), hairMat);
-  hairTop.position.y = 1.13;
-  // 后脑发片
-  const hairBack = sph(0.3, hairMat);
-  hairBack.position.set(0, 1.06, -0.17);
-  hairBack.scale.set(1, 0.95, 0.72);
-  const hairParts = [hairTop, hairBack];
+  const hairTop = new THREE.Mesh(new THREE.SphereGeometry(0.335, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.42), hairMat);
+  hairTop.position.y = 1.15;
+  const hairBack = sph(0.28, hairMat); hairBack.position.set(0, 1.06, -0.15); hairBack.scale.set(1, 0.95, 0.7);
+  const bang = sph(0.16, hairMat); bang.position.set(0, 1.23, 0.2); bang.scale.set(1.15, 0.42, 0.6);
+  const hairParts = [hairTop, hairBack, bang];
   // 女孩披肩长发
   if (o.longHair) {
-    const sideL = sph(0.1, hairMat); sideL.position.set(-0.26, 0.84, -0.05); sideL.scale.set(0.8, 1.4, 0.8);
-    const sideR = sideL.clone(); sideR.position.x = 0.26;
+    const sideL = sph(0.1, hairMat); sideL.position.set(-0.25, 0.82, -0.04); sideL.scale.set(0.8, 1.5, 0.8);
+    const sideR = sideL.clone(); sideR.position.x = 0.25;
     hairParts.push(sideL, sideR);
   }
-  // 眼睛
+
+  // 眼睛（头前 +z）
   const eyeW = new THREE.MeshLambertMaterial({ color: 0xffffff });
   const pupM = new THREE.MeshLambertMaterial({ color: 0x222222 });
-  const eyeL = sph(0.06, eyeW); eyeL.position.set(-0.12, 1.14, 0.28);
-  const eyeR = sph(0.06, eyeW); eyeR.position.set(0.12, 1.14, 0.28);
-  const pupL = sph(0.03, pupM); pupL.position.set(-0.12, 1.13, 0.33);
-  const pupR = sph(0.03, pupM); pupR.position.set(0.12, 1.13, 0.33);
+  const eyeL = sph(0.058, eyeW); eyeL.position.set(-0.11, 1.1, 0.26);
+  const eyeR = sph(0.058, eyeW); eyeR.position.set(0.11, 1.1, 0.26);
+  const pupL = sph(0.028, pupM); pupL.position.set(-0.11, 1.09, 0.305);
+  const pupR = sph(0.028, pupM); pupR.position.set(0.11, 1.09, 0.305);
   // 眉毛
   const browM = new THREE.MeshLambertMaterial({ color: o.hair });
-  const browL = box(0.13, 0.035, 0.02, browM); browL.position.set(-0.12, 1.25, 0.3);
-  const browR = box(0.13, 0.035, 0.02, browM); browR.position.set(0.12, 1.25, 0.3);
+  const browL = box(0.12, 0.03, 0.02, browM); browL.position.set(-0.11, 1.2, 0.28);
+  const browR = box(0.12, 0.03, 0.02, browM); browR.position.set(0.11, 1.2, 0.28);
   // 嘴
-  const mouth = box(0.13, 0.035, 0.02, new THREE.MeshLambertMaterial({ color: 0x8a4a3a }));
-  mouth.position.set(0, 1.02, 0.3);
+  const mouth = box(0.12, 0.03, 0.02, new THREE.MeshLambertMaterial({ color: 0x8a4a3a }));
+  mouth.position.set(0, 1.0, 0.28);
   // 腮红
   const blushM = new THREE.MeshLambertMaterial({ color: 0xf7a8a8 });
-  const blushL = sph(0.05, blushM); blushL.position.set(-0.21, 1.05, 0.26);
-  const blushR = sph(0.05, blushM); blushR.position.set(0.21, 1.05, 0.26);
-  g.add(legL, legR, body, armL, armR, head, ...hairParts, eyeL, eyeR, pupL, pupR, browL, browR, mouth, blushL, blushR);
+  const blushL = sph(0.048, blushM); blushL.position.set(-0.2, 1.03, 0.24);
+  const blushR = sph(0.048, blushM); blushR.position.set(0.2, 1.03, 0.24);
+
+  g.add(legL, legR, body, belly, armL, armR, handL, handR, head, ...hairParts, eyeL, eyeR, pupL, pupR, browL, browR, mouth, blushL, blushR);
   g.scale.setScalar(o.scale || 1);
   g.userData = { head, browL, browR, mouth, body, baseYaw: 0 };
   g.traverse(m => { m.castShadow = true; });
