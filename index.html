@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>课堂偷吃大战 3D</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: #2b2540; font-family: "PingFang SC", "Microsoft YaHei", sans-serif; }
+  body { display: flex; align-items: center; justify-content: center; }
+  #stage { position: relative; width: 100%; max-width: 480; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 14px; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  .hud { position: absolute; left: 0; right: 0; top: 0; display: flex; justify-content: space-between; padding: 12px 16px; color: #fff; font-size: 16px; text-shadow: 0 1px 3px rgba(0,0,0,.6); pointer-events: none; }
+  #msg { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); background: rgba(0,0,0,.7); color: #fff; padding: 10px 18px; border-radius: 10px; font-size: 15px; white-space: nowrap; opacity: 0; transition: opacity .2s; }
+  .controls { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; padding: 18px; }
+  button { font-family: inherit; border: none; cursor: pointer; color: #fff; user-select: none; }
+  #btnEat { background: #f5b041; border-radius: 14px; padding: 18px 40px; font-size: 19px; }
+  #btnEat:active { background: #ff9f43; }
+  .move { position: absolute; bottom: 18px; width: 88px; height: 56px; background: #5d6d7e; border-radius: 14px; font-size: 24px; display: none; }
+  #btnLeft { left: 24px; }
+  #btnRight { right: 24px; }
+  .move.show { display: block; }
+  #overlay { position: absolute; inset: 0; background: rgba(20,16,36,.78); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: #fff; text-align: center; padding: 24px; }
+  #ovTitle { font-size: 28px; font-weight: 700; }
+  #ovSub { font-size: 15px; line-height: 1.7; opacity: .9; }
+  #ovBtn { margin-top: 10px; background: #f5b041; border-radius: 14px; padding: 15px 36px; font-size: 18px; }
+  #flash { position: absolute; inset: 0; background: rgba(231,76,60,.45); opacity: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv"></canvas>
+  <div class="hud"><span id="score">得分 0</span><span id="status"></span></div>
+  <div id="msg"></div>
+  <div class="controls">
+    <button id="btnEat">按住 偷吃</button>
+  </div>
+  <button class="move" id="btnLeft">◀</button>
+  <button class="move" id="btnRight">▶</button>
+  <div id="flash"></div>
+  <div id="overlay">
+    <div id="ovTitle">课堂偷吃大战 3D · 第一人称</div>
+    <div id="ovSub">你坐在教室最后一排，老师背对黑板时快吃，回头前松开藏好<br>被抓 3 次 → 老师暴怒拿书朝你砸过来，左右躲开</div>
+    <button id="ovBtn">开始上课</button>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'https://fastly.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
+
+const stage = document.getElementById('stage');
+const cvs = document.getElementById('cv');
+const scoreEl = document.getElementById('score');
+const statusEl = document.getElementById('status');
+const msgEl = document.getElementById('msg');
+const flashEl = document.getElementById('flash');
+const btnEat = document.getElementById('btnEat');
+const btnLeft = document.getElementById('btnLeft');
+const btnRight = document.getElementById('btnRight');
+const overlay = document.getElementById('overlay');
+const ovTitle = document.getElementById('ovTitle');
+const ovSub = document.getElementById('ovSub');
+const ovBtn = document.getElementById('ovBtn');
+
+// ---------- 游戏状态 ----------
+let state = 'menu';
+let score = 0, bites = 0;
+let eating = false, detect = 0, strikes = 0, lockout = 0, snackFill = 0;
+let teacherMode = 'back', teacherT = 2.2;
+let px = 0, hp = 3, rageT = 0, spawnT = 0;
+let msgT = 0, flashV = 0;
+let books = [];
+const npcXs = [-3.2, -1.6, 0, 1.6, 3.2];
+const ROW_Z = 2.3;
+
+// ---------- 三维场景 ----------
+let renderer, scene, camera, teacher, player, npcGroups = [], npcStars = [];
+let teacherBodyMat;
+const bookMats = [0xc0392b, 0x27ae60, 0x2980b9, 0xd35400];
+
+function makePerson(bodyColor, scale) {
+  const g = new THREE.Group();
+  const bodyMat = new THREE.MeshLambertMaterial({ color: bodyColor });
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.36, 0.8, 10), bodyMat);
+  body.position.y = 0.4;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.27, 12, 12), new THREE.MeshLambertMaterial({ color: 0xf2c9a4 }));
+  head.position.y = 1.05;
+  g.add(body, head);
+  g.scale.setScalar(scale);
+  g.userData.bodyMat = bodyMat;
+  return g;
+}
+
+function makeDesk(x, z) {
+  const g = new THREE.Group();
+  const top = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.08, 0.7), new THREE.MeshLambertMaterial({ color: 0xb07a4a }));
+  top.position.y = 0.72;
+  const legMat = new THREE.MeshLambertMaterial({ color: 0x8a5a34 });
+  const l1 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.7, 0.08), legMat);
+  l1.position.set(-0.4, 0.35, 0);
+  const l2 = l1.clone(); l2.position.x = 0.4;
+  g.add(top, l1, l2);
+  g.position.set(x, 0, z);
+  return g;
+}
+
+function initScene() {
+  renderer = new THREE.WebGLRenderer({ canvas: cvs, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(stage.clientWidth, stage.clientHeight);
+
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xdfe7f2);
+  camera = new THREE.PerspectiveCamera(62, stage.clientWidth / stage.clientHeight, 0.1, 100);
+  camera.position.set(0, 1.35, ROW_Z + 0.3);
+  camera.lookAt(0, 1.0, -6);
+
+  scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+  const dir = new THREE.DirectionalLight(0xffffff, 0.85);
+  dir.position.set(4, 10, 6);
+  scene.add(dir);
+
+  // 地面
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(12, 10), new THREE.MeshLambertMaterial({ color: 0xd9c9a8 }));
+  floor.rotation.x = -Math.PI / 2;
+  scene.add(floor);
+  // 后墙
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(12, 4), new THREE.MeshLambertMaterial({ color: 0xe8dcc6 }));
+  wall.position.set(0, 2, -5.9);
+  scene.add(wall);
+  // 黑板
+  const board = new THREE.Mesh(new THREE.BoxGeometry(7, 1.6, 0.1), new THREE.MeshLambertMaterial({ color: 0x3f7d5a }));
+  board.position.set(0, 2.3, -5.8);
+  scene.add(board);
+  // 讲台
+  const podium = new THREE.Mesh(new THREE.BoxGeometry(2, 0.9, 1), new THREE.MeshLambertMaterial({ color: 0x8a5a34 }));
+  podium.position.set(0, 0.45, -4.4);
+  scene.add(podium);
+
+  // 老师
+  teacher = makePerson(0x5a6b8a, 1.25);
+  teacher.position.set(0, 0, -3.7);
+  teacherBodyMat = teacher.userData.bodyMat;
+  scene.add(teacher);
+
+  // 后排同学
+  for (let i = 0; i < npcXs.length; i++) {
+    const n = makePerson(0x7fa8d6, 0.95);
+    n.position.set(npcXs[i], 0, -1.2);
+    scene.add(n);
+    scene.add(makeDesk(npcXs[i], -1.2));
+    npcGroups.push(n);
+    const star = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.25, 0.25), new THREE.MeshLambertMaterial({ color: 0xffd23f }));
+    star.position.set(npcXs[i], 1.6, -1.2);
+    star.visible = false;
+    scene.add(star);
+    npcStars.push(star);
+  }
+
+  // 玩家（第一人称：隐藏自己的模型，只保留身前课桌）
+  player = makePerson(0xe8a3c0, 1);
+  player.position.set(0, 0, ROW_Z);
+  player.visible = false;
+  scene.add(player);
+  scene.add(makeDesk(0, ROW_Z));
+
+  window.addEventListener('resize', onResize);
+}
+
+function onResize() {
+  if (!renderer) return;
+  camera.aspect = stage.clientWidth / stage.clientHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(stage.clientWidth, stage.clientHeight);
+}
+
+// ---------- 逻辑 ----------
+function reset() {
+  score = 0; bites = 0;
+  eating = false; detect = 0; strikes = 0; lockout = 0; snackFill = 0;
+  teacherMode = 'back'; teacherT = 2.2;
+  px = 0; hp = 3; rageT = 30; spawnT = 0;
+  books.forEach(b => scene.remove(b));
+  books = [];
+  player.position.x = 0;
+  npcStars.forEach(s => s.visible = false);
+  teacherBodyMat.color.setHex(0x5a6b8a);
+}
+
+function say(t, dur) { msgEl.textContent = t; msgEl.style.opacity = 1; msgT = dur; }
+
+function enterRage() {
+  state = 'rage';
+  teacherBodyMat.color.setHex(0xc94f5a);
+  say('老师暴怒！拿书无差别攻击全班！', 2.5);
+}
+
+function updateEat(dt) {
+  if (lockout > 0) { lockout -= dt; eating = false; }
+
+  teacherT -= dt;
+  if (teacherMode === 'back' && teacherT <= 0) { teacherMode = 'warning'; teacherT = 0.5; }
+  else if (teacherMode === 'warning' && teacherT <= 0) { teacherMode = 'face'; teacherT = 1.3 + Math.random() * 1.2; }
+  else if (teacherMode === 'face' && teacherT <= 0) { teacherMode = 'back'; teacherT = 2 + Math.random() * 2; }
+
+  teacher.rotation.y = teacherMode === 'face' ? Math.PI : 0;
+  const watched = teacherMode === 'face';
+
+  if (eating && lockout <= 0) {
+    if (watched) {
+      detect += dt / 1.1;
+      if (detect >= 1) {
+        detect = 0; strikes++;
+        eating = false; lockout = 1.3; flashV = 0.5;
+        say(strikes >= 3 ? '被抓第 3 次！' : '被老师抓住了！（' + strikes + '/3）', 1.6);
+        if (strikes >= 3) { enterRage(); return; }
+      }
+    } else {
+      detect = Math.max(0, detect - dt * 1.5);
+      snackFill += dt / 0.9;
+      if (snackFill >= 1) {
+        snackFill = 0; bites++; score += 10;
+        say('咔嚓！吃到一口 +10', 0.9);
+      }
+    }
+  } else {
+    detect = Math.max(0, detect - dt * 1.2);
+  }
+}
+
+function spawnBook() {
+  const aimPlayer = Math.random() < 0.55;
+  let tx = px, target = 'player', idx = -1;
+  if (!aimPlayer) {
+    idx = Math.floor(Math.random() * npcXs.length);
+    tx = npcXs[idx]; target = 'npc';
+  }
+  const mat = new THREE.MeshLambertMaterial({ color: bookMats[Math.floor(Math.random() * bookMats.length)] });
+  const book = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.05, 0.28), mat);
+  book.position.set(0, 1.3, -3.7);
+  book.userData = { tx, target, idx };
+  scene.add(book);
+  books.push(book);
+}
+
+function updateRage(dt) {
+  rageT -= dt;
+  const spd = 3.2;
+  if (keys.left || touchL) px -= spd * dt;
+  if (keys.right || touchR) px += spd * dt;
+  px = Math.max(-3.2, Math.min(3.2, px));
+  player.position.x = px;
+
+  spawnT -= dt;
+  if (spawnT <= 0) { spawnT = 0.45 + Math.random() * 0.25; spawnBook(); }
+
+  for (const b of books) {
+    const u = b.userData;
+    b.position.x += (u.tx - b.position.x) * dt * 2.2;
+    b.position.z += (ROW_Z - b.position.z) * dt * 2.2;
+    b.rotation.x += dt * 9; b.rotation.z += dt * 7;
+    if (b.position.z >= ROW_Z - 0.2) {
+      scene.remove(b);
+      b.userData.done = true;
+      if (u.target === 'player') {
+        if (Math.abs(b.position.x - px) < 0.85) {
+          hp--; flashV = 0.4;
+          say('被书砸中！（剩 ' + hp + ' 格）', 1.2);
+        }
+      } else {
+        npcStars[u.idx].visible = true;
+        setTimeout(() => { npcStars[u.idx].visible = false; }, 1000);
+      }
+    }
+  }
+  books = books.filter(b => !b.userData.done);
+
+  if (hp <= 0) { state = 'over'; endGame('你被老师拎去办公室了……'); }
+  else if (rageT <= 0) { state = 'over'; score += 50; endGame('下课铃响！你活下来了！'); }
+}
+
+function endGame(title) {
+  ovTitle.textContent = title;
+  ovSub.textContent = '最终得分 ' + score + ' · 偷吃 ' + bites + ' 口';
+  ovBtn.textContent = '再来一局';
+  overlay.style.display = 'flex';
+}
+
+// ---------- HUD ----------
+function updateHUD() {
+  scoreEl.textContent = '得分 ' + score;
+  if (state === 'eat') {
+    let s = '';
+    for (let i = 0; i < 3; i++) s += i < strikes ? '💢' : '❤️';
+    statusEl.textContent = s;
+    btnEat.style.display = 'block';
+    btnLeft.classList.remove('show'); btnRight.classList.remove('show');
+  } else if (state === 'rage') {
+    statusEl.textContent = '❤️'.repeat(Math.max(0, hp)) + '  ' + Math.ceil(rageT) + 's';
+    btnEat.style.display = 'none';
+    btnLeft.classList.add('show'); btnRight.classList.add('show');
+  } else {
+    btnEat.style.display = 'none';
+    btnLeft.classList.remove('show'); btnRight.classList.remove('show');
+  }
+}
+
+// ---------- 输入 ----------
+const keys = { left: false, right: false };
+let touchL = false, touchR = false;
+
+function hold(el, on, off) {
+  el.addEventListener('pointerdown', e => { e.preventDefault(); on(); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => el.addEventListener(ev, off));
+}
+hold(btnEat, () => { if (state === 'eat') eating = true; }, () => eating = false);
+hold(btnLeft, () => touchL = true, () => touchL = false);
+hold(btnRight, () => touchR = true, () => touchR = false);
+
+ovBtn.addEventListener('click', () => { reset(); state = 'eat'; overlay.style.display = 'none'; });
+
+window.addEventListener('keydown', e => {
+  if (e.code === 'Space') { e.preventDefault(); if (state === 'eat') eating = true; }
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+  if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+  if ((state === 'menu' || state === 'over') && (e.code === 'Enter' || e.code === 'Space')) { reset(); state = 'eat'; overlay.style.display = 'none'; }
+});
+window.addEventListener('keyup', e => {
+  if (e.code === 'Space') eating = false;
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+  if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+});
+
+// ---------- 主循环 ----------
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  if (flashV > 0) flashV -= dt;
+  if (msgT > 0) msgT -= dt; else msgEl.style.opacity = 0;
+  flashEl.style.opacity = Math.max(0, flashV);
+
+  if (state === 'eat') updateEat(dt);
+  else if (state === 'rage') updateRage(dt);
+
+  // 第一人称：相机跟随玩家左右平移
+  camera.position.x = px;
+  camera.lookAt(px, 1.0, -6);
+
+  updateHUD();
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+
+try {
+  initScene();
+  updateHUD();
+  requestAnimationFrame(loop);
+} catch (err) {
+  ovTitle.textContent = '浏览器不支持 3D';
+  ovSub.textContent = '请开启硬件加速后再试';
+  ovBtn.style.display = 'none';
+}
+</script>
+</body>
+</html>
