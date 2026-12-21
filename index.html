@@ -3,52 +3,48 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>课堂偷吃大战 3D</title>
+<title>课堂偷吃大战 3D · 精修版</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { height: 100%; background: #2b2540; font-family: "PingFang SC", "Microsoft YaHei", sans-serif; }
-  body { display: flex; align-items: center; justify-content: center; }
-  #stage { position: relative; width: 100%; max-width: 480; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 14px; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+  html, body { height: 100%; overflow: hidden; background: #1c1830; font-family: "PingFang SC", "Microsoft YaHei", sans-serif; }
   canvas { display: block; width: 100%; height: 100%; touch-action: none; }
-  .hud { position: absolute; left: 0; right: 0; top: 0; display: flex; justify-content: space-between; padding: 12px 16px; color: #fff; font-size: 16px; text-shadow: 0 1px 3px rgba(0,0,0,.6); pointer-events: none; }
-  #msg { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); background: rgba(0,0,0,.7); color: #fff; padding: 10px 18px; border-radius: 10px; font-size: 15px; white-space: nowrap; opacity: 0; transition: opacity .2s; }
-  .controls { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; padding: 18px; }
+  .hud { position: fixed; left: 0; right: 0; top: 0; display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; color: #fff; font-size: 16px; text-shadow: 0 1px 4px rgba(0,0,0,.7); pointer-events: none; z-index: 5; }
+  .hud .right { display: flex; gap: 10px; align-items: center; }
+  #fsBtn { pointer-events: auto; background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: 10px; padding: 6px 12px; font-size: 14px; cursor: pointer; }
+  #msg { position: fixed; left: 50%; top: 16%; transform: translateX(-50%); background: rgba(0,0,0,.72); color: #fff; padding: 10px 18px; border-radius: 12px; font-size: 15px; white-space: nowrap; opacity: 0; transition: opacity .2s; z-index: 5; }
+  .controls { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; padding: 20px; z-index: 5; }
   button { font-family: inherit; border: none; cursor: pointer; color: #fff; user-select: none; }
-  #btnEat { background: #f5b041; border-radius: 14px; padding: 18px 40px; font-size: 19px; }
+  #btnEat { background: #f5b041; border-radius: 16px; padding: 18px 44px; font-size: 19px; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
   #btnEat:active { background: #ff9f43; }
-  .move { position: absolute; bottom: 18px; width: 88px; height: 56px; background: #5d6d7e; border-radius: 14px; font-size: 24px; display: none; }
-  #btnLeft { left: 24px; }
-  #btnRight { right: 24px; }
+  .move { position: fixed; bottom: 22px; width: 92px; height: 58px; background: rgba(93,109,126,.85); border-radius: 16px; font-size: 26px; display: none; z-index: 5; }
+  #btnLeft { left: 22px; } #btnRight { right: 22px; }
   .move.show { display: block; }
-  #overlay { position: absolute; inset: 0; background: rgba(20,16,36,.78); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: #fff; text-align: center; padding: 24px; }
+  #overlay { position: fixed; inset: 0; background: rgba(20,16,36,.8); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: #fff; text-align: center; padding: 24px; z-index: 10; }
   #ovTitle { font-size: 28px; font-weight: 700; }
-  #ovSub { font-size: 15px; line-height: 1.7; opacity: .9; }
-  #ovBtn { margin-top: 10px; background: #f5b041; border-radius: 14px; padding: 15px 36px; font-size: 18px; }
-  #flash { position: absolute; inset: 0; background: rgba(231,76,60,.45); opacity: 0; pointer-events: none; }
+  #ovSub { font-size: 15px; line-height: 1.8; opacity: .92; }
+  #ovBtn { margin-top: 10px; background: #f5b041; border-radius: 16px; padding: 15px 38px; font-size: 18px; }
+  #flash { position: fixed; inset: 0; background: rgba(231,76,60,.4); opacity: 0; pointer-events: none; z-index: 4; }
+  .tip { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); color: rgba(255,255,255,.75); font-size: 13px; z-index: 5; }
 </style>
 </head>
 <body>
-<div id="stage">
-  <canvas id="cv"></canvas>
-  <div class="hud"><span id="score">得分 0</span><span id="status"></span></div>
-  <div id="msg"></div>
-  <div class="controls">
-    <button id="btnEat">按住 偷吃</button>
-  </div>
-  <button class="move" id="btnLeft">◀</button>
-  <button class="move" id="btnRight">▶</button>
-  <div id="flash"></div>
-  <div id="overlay">
-    <div id="ovTitle">课堂偷吃大战 3D · 第一人称</div>
-    <div id="ovSub">你坐在教室最后一排，老师背对黑板时快吃，回头前松开藏好<br>被抓 3 次 → 老师暴怒拿书朝你砸过来，左右躲开</div>
-    <button id="ovBtn">开始上课</button>
-  </div>
+<canvas id="cv"></canvas>
+<div class="hud"><span id="score">得分 0</span><div class="right"><span id="status"></span><button id="fsBtn">全屏</button></div></div>
+<div id="msg"></div>
+<div class="controls"><button id="btnEat">按住 偷吃</button></div>
+<button class="move" id="btnLeft">◀</button>
+<button class="move" id="btnRight">▶</button>
+<div class="tip" id="tip">单指 / 鼠标按住拖拽可转动视角</div>
+<div id="flash"></div>
+<div id="overlay">
+  <div id="ovTitle">课堂偷吃大战 3D · 精修版</div>
+  <div id="ovSub">你坐在教室最后一排，老师背对黑板时快吃，回头前松开藏好<br>吃东西会被旁边同学转头注意到；被抓 3 次 → 老师暴怒拿书砸全班<br>拖拽环视教室，左右移动躲开飞书</div>
+  <button id="ovBtn">开始上课</button>
 </div>
 
 <script type="module">
 import * as THREE from 'https://fastly.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
 
-const stage = document.getElementById('stage');
 const cvs = document.getElementById('cv');
 const scoreEl = document.getElementById('score');
 const statusEl = document.getElementById('status');
@@ -61,6 +57,8 @@ const overlay = document.getElementById('overlay');
 const ovTitle = document.getElementById('ovTitle');
 const ovSub = document.getElementById('ovSub');
 const ovBtn = document.getElementById('ovBtn');
+const fsBtn = document.getElementById('fsBtn');
+const tipEl = document.getElementById('tip');
 
 // ---------- 游戏状态 ----------
 let state = 'menu';
@@ -70,108 +68,296 @@ let teacherMode = 'back', teacherT = 2.2;
 let px = 0, hp = 3, rageT = 0, spawnT = 0;
 let msgT = 0, flashV = 0;
 let books = [];
-const npcXs = [-3.2, -1.6, 0, 1.6, 3.2];
 const ROW_Z = 2.3;
+const npcXs = [-3.4, -1.7, 0, 1.7, 3.4];
+const backXs = [-2.5, -0.85, 0.85, 2.5];
+
+// ---------- 声音 ----------
+let actx = null;
+function initAudio() { if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } }
+function crunch() {
+  if (!actx) return;
+  const t = actx.currentTime;
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = 'square';
+  o.frequency.setValueAtTime(170, t);
+  o.frequency.exponentialRampToValueAtTime(70, t + 0.09);
+  g.gain.setValueAtTime(0.14, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+  o.connect(g).connect(actx.destination);
+  o.start(t); o.stop(t + 0.12);
+}
+function badBuzz() {
+  if (!actx) return;
+  const t = actx.currentTime;
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = 'sawtooth';
+  o.frequency.setValueAtTime(120, t);
+  g.gain.setValueAtTime(0.12, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+  o.connect(g).connect(actx.destination);
+  o.start(t); o.stop(t + 0.26);
+}
 
 // ---------- 三维场景 ----------
-let renderer, scene, camera, teacher, player, npcGroups = [], npcStars = [];
-let teacherBodyMat;
+let renderer, scene, camera, teacher, playerDesk;
+let npcGroups = [], npcStars = [];
+let teacherBodyMat, teacherHeadMat;
 const bookMats = [0xc0392b, 0x27ae60, 0x2980b9, 0xd35400];
 
-function makePerson(bodyColor, scale) {
+// 视角
+let yaw = 0, pitch = 0;
+const keys = { left: false, right: false };
+let touchL = false, touchR = false;
+
+// ---------- 纹理 ----------
+function boardTexture() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
+  const x = c.getContext('2d');
+  x.fillStyle = '#2e6b4f'; x.fillRect(0, 0, 1024, 512);
+  x.fillStyle = '#f5f2e8';
+  x.font = 'bold 46px sans-serif'; x.fillText('数学公开课', 40, 70);
+  x.font = '34px sans-serif';
+  x.fillText('例题 1  解方程：2x + 6 = 20', 40, 170);
+  x.fillText('解：2x = 14 ， x = 7', 40, 235);
+  x.fillText('课堂练习：', 580, 170);
+  x.fillText('1.  3x - 4 = 11', 580, 235);
+  x.fillText('2.  5x + 2 = 17', 580, 295);
+  x.strokeStyle = 'rgba(255,255,255,.45)';
+  x.beginPath(); x.moveTo(40, 270); x.lineTo(500, 270); x.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function labelTexture(text, bg) {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 96;
+  const x = c.getContext('2d');
+  x.fillStyle = bg; x.fillRect(0, 0, 128, 96);
+  x.fillStyle = '#fff'; x.font = 'bold 34px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText(text, 64, 48);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function floorTexture() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+  const x = c.getContext('2d');
+  x.fillStyle = '#d8c9a6'; x.fillRect(0, 0, 256, 256);
+  x.strokeStyle = 'rgba(120,95,60,.25)'; x.lineWidth = 3;
+  x.strokeRect(0, 0, 128, 128); x.strokeRect(128, 0, 128, 128);
+  x.strokeRect(0, 128, 128, 128); x.strokeRect(128, 128, 128, 128);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 5);
+  t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+// ---------- 建模 ----------
+function cyl(r1, r2, h, mat) { return new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, 12), mat); }
+function sph(r, mat) { return new THREE.Mesh(new THREE.SphereGeometry(r, 16, 16), mat); }
+function box(w, h, d, mat) { return new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); }
+
+function setFace(g, mood) {
+  const u = g.userData; if (!u.browL) return;
+  if (mood === 'angry') {
+    u.browL.rotation.z = -0.4; u.browR.rotation.z = 0.4;
+    u.mouth.scale.y = 0.6;
+  } else if (mood === 'happy') {
+    u.browL.rotation.z = 0.25; u.browR.rotation.z = -0.25;
+    u.mouth.position.y = 1.0;
+  } else {
+    u.browL.rotation.z = 0; u.browR.rotation.z = 0;
+    u.mouth.scale.y = 1; u.mouth.position.y = 1.02;
+  }
+}
+
+function makeKid(o) {
   const g = new THREE.Group();
-  const bodyMat = new THREE.MeshLambertMaterial({ color: bodyColor });
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.36, 0.8, 10), bodyMat);
-  body.position.y = 0.4;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.27, 12, 12), new THREE.MeshLambertMaterial({ color: 0xf2c9a4 }));
-  head.position.y = 1.05;
-  g.add(body, head);
-  g.scale.setScalar(scale);
-  g.userData.bodyMat = bodyMat;
+  const skin = o.skin || 0xf2c9a4;
+  const shirtMat = new THREE.MeshLambertMaterial({ color: o.shirt });
+  const legMat = new THREE.MeshLambertMaterial({ color: 0x3a3f55 });
+  const legL = cyl(0.06, 0.06, 0.22, legMat); legL.position.set(-0.12, 0.11, 0);
+  const legR = legL.clone(); legR.position.x = 0.12;
+  const body = cyl(0.26, 0.3, 0.5, shirtMat); body.position.y = 0.45;
+  const armL = cyl(0.05, 0.05, 0.3, shirtMat); armL.position.set(-0.3, 0.5, 0); armL.rotation.z = 0.25;
+  const armR = armL.clone(); armR.position.x = 0.3; armR.rotation.z = -0.25;
+  const head = sph(0.34, new THREE.MeshLambertMaterial({ color: skin })); head.position.y = 1.12;
+  const hair = sph(0.36, new THREE.MeshLambertMaterial({ color: o.hair }));
+  hair.position.y = 1.15; hair.scale.y = 0.72;
+  // 眼睛
+  const eyeW = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  const pupM = new THREE.MeshLambertMaterial({ color: 0x222222 });
+  const eyeL = sph(0.06, eyeW); eyeL.position.set(-0.12, 1.14, 0.28);
+  const eyeR = sph(0.06, eyeW); eyeR.position.set(0.12, 1.14, 0.28);
+  const pupL = sph(0.03, pupM); pupL.position.set(-0.12, 1.13, 0.33);
+  const pupR = sph(0.03, pupM); pupR.position.set(0.12, 1.13, 0.33);
+  // 眉毛
+  const browM = new THREE.MeshLambertMaterial({ color: o.hair });
+  const browL = box(0.13, 0.035, 0.02, browM); browL.position.set(-0.12, 1.25, 0.3);
+  const browR = box(0.13, 0.035, 0.02, browM); browR.position.set(0.12, 1.25, 0.3);
+  // 嘴
+  const mouth = box(0.13, 0.035, 0.02, new THREE.MeshLambertMaterial({ color: 0x8a4a3a }));
+  mouth.position.set(0, 1.02, 0.3);
+  // 腮红
+  const blushM = new THREE.MeshLambertMaterial({ color: 0xf7a8a8 });
+  const blushL = sph(0.05, blushM); blushL.position.set(-0.21, 1.05, 0.26);
+  const blushR = sph(0.05, blushM); blushR.position.set(0.21, 1.05, 0.26);
+  g.add(legL, legR, body, armL, armR, head, hair, eyeL, eyeR, pupL, pupR, browL, browR, mouth, blushL, blushR);
+  g.scale.setScalar(o.scale || 1);
+  g.userData = { head, browL, browR, mouth, body, baseYaw: 0 };
+  g.traverse(m => { m.castShadow = true; });
   return g;
 }
 
-function makeDesk(x, z) {
+function makeTeacher() {
+  const g = makeKid({ shirt: 0x34495e, hair: 0x2b2018, scale: 1.25, skin: 0xf2c9a4 });
+  // 眼镜
+  const glassM = new THREE.MeshLambertMaterial({ color: 0x222222 });
+  const gl = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.012, 8, 16), glassM);
+  gl.position.set(-0.12, 1.14, 0.33);
+  const gr = gl.clone(); gr.position.x = 0.12;
+  const bridge = box(0.06, 0.015, 0.015, glassM); bridge.position.set(0, 1.14, 0.33);
+  // 马尾
+  const pony = sph(0.14, new THREE.MeshLambertMaterial({ color: 0x2b2018 }));
+  pony.position.set(0, 1.2, -0.34);
+  g.add(gl, gr, bridge, pony);
+  teacherBodyMat = g.userData.body.material;
+  return g;
+}
+
+function makeDesk(x, z, withItems) {
   const g = new THREE.Group();
-  const top = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.08, 0.7), new THREE.MeshLambertMaterial({ color: 0xb07a4a }));
+  const top = box(1.15, 0.08, 0.72, new THREE.MeshLambertMaterial({ color: 0xb07a4a }));
   top.position.y = 0.72;
   const legMat = new THREE.MeshLambertMaterial({ color: 0x8a5a34 });
-  const l1 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.7, 0.08), legMat);
-  l1.position.set(-0.4, 0.35, 0);
-  const l2 = l1.clone(); l2.position.x = 0.4;
+  const l1 = box(0.08, 0.7, 0.08, legMat); l1.position.set(-0.42, 0.35, 0);
+  const l2 = l1.clone(); l2.position.x = 0.42;
   g.add(top, l1, l2);
+  if (withItems) {
+    const b1 = box(0.4, 0.05, 0.3, new THREE.MeshLambertMaterial({ color: 0x3b6ea5 })); b1.position.set(-0.12, 0.78, 0);
+    const label = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.18), new THREE.MeshLambertMaterial({ map: labelTexture('数学', '#2b5d8f') }));
+    label.rotation.x = -Math.PI / 2; label.position.set(-0.12, 0.808, 0);
+    const b2 = box(0.34, 0.04, 0.26, new THREE.MeshLambertMaterial({ color: 0xc0392b })); b2.position.set(0.05, 0.83, 0.02);
+    g.add(label);
+    const pencil = cyl(0.015, 0.015, 0.3, new THREE.MeshLambertMaterial({ color: 0xf1c40f }));
+    pencil.rotation.z = Math.PI / 2; pencil.position.set(0.18, 0.78, 0.13);
+    const eraser = box(0.05, 0.03, 0.03, new THREE.MeshLambertMaterial({ color: 0xe74c3c }));
+    eraser.position.set(0.33, 0.78, 0.13);
+    const caseBox = box(0.3, 0.06, 0.12, new THREE.MeshLambertMaterial({ color: 0x95a5a6 }));
+    caseBox.position.set(-0.1, 0.79, -0.13);
+    g.add(b1, b2, pencil, eraser, caseBox);
+  }
   g.position.set(x, 0, z);
+  g.traverse(m => { m.receiveShadow = true; m.castShadow = true; });
   return g;
 }
 
 function initScene() {
   renderer = new THREE.WebGLRenderer({ canvas: cvs, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.setSize(stage.clientWidth, stage.clientHeight);
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadow;
 
   scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xdfe7f2);
-  camera = new THREE.PerspectiveCamera(62, stage.clientWidth / stage.clientHeight, 0.1, 100);
-  camera.position.set(0, 1.35, ROW_Z + 0.3);
-  camera.lookAt(0, 1.0, -6);
+  scene.background = new THREE.Color(0xbfd6e8);
+  scene.fog = new THREE.Fog(0xbfd6e8, 12, 22);
 
-  scene.add(new THREE.AmbientLight(0xffffff, 0.75));
-  const dir = new THREE.DirectionalLight(0xffffff, 0.85);
-  dir.position.set(4, 10, 6);
-  scene.add(dir);
+  camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 100);
+  camera.position.set(0, 1.4, ROW_Z + 0.3);
+
+  // 光影
+  const hemi = new THREE.HemisphereLight(0xcfe8ff, 0xc9a878, 0.7);
+  scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xfff2d8, 1.05);
+  sun.position.set(-4, 8, 4);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.camera.left = -7; sun.shadow.camera.right = 7;
+  sun.shadow.camera.top = 7; sun.shadow.camera.bottom = -7;
+  scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xbcd2ff, 0.3);
+  fill.position.set(5, 4, -3);
+  scene.add(fill);
 
   // 地面
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(12, 10), new THREE.MeshLambertMaterial({ color: 0xd9c9a8 }));
-  floor.rotation.x = -Math.PI / 2;
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(10, 9), new THREE.MeshLambertMaterial({ map: floorTexture() }));
+  floor.rotation.x = -Math.PI / 2; floor.position.z = -1.5;
+  floor.receiveShadow = true;
   scene.add(floor);
-  // 后墙
-  const wall = new THREE.Mesh(new THREE.PlaneGeometry(12, 4), new THREE.MeshLambertMaterial({ color: 0xe8dcc6 }));
-  wall.position.set(0, 2, -5.9);
-  scene.add(wall);
-  // 黑板
-  const board = new THREE.Mesh(new THREE.BoxGeometry(7, 1.6, 0.1), new THREE.MeshLambertMaterial({ color: 0x3f7d5a }));
-  board.position.set(0, 2.3, -5.8);
+
+  // 后墙（上白下绿墙裙）
+  const wallWhite = new THREE.Mesh(new THREE.PlaneGeometry(10, 2.2), new THREE.MeshLambertMaterial({ color: 0xf2efe9 }));
+  wallWhite.position.set(0, 2.9, -6);
+  const dado = new THREE.Mesh(new THREE.PlaneGeometry(10, 1.4), new THREE.MeshLambertMaterial({ color: 0x7ba98a }));
+  dado.position.set(0, 0.7, -6);
+  scene.add(wallWhite, dado);
+  // 左右墙
+  const lw = new THREE.Mesh(new THREE.PlaneGeometry(9, 2.2), new THREE.MeshLambertMaterial({ color: 0xf2efe9 }));
+  lw.rotation.y = Math.PI / 2; lw.position.set(-5, 2.9, -1.5);
+  const rw = lw.clone(); rw.rotation.y = -Math.PI / 2; rw.position.x = 5;
+  scene.add(lw, rw);
+  const ld = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.4), new THREE.MeshLambertMaterial({ color: 0x7ba98a }));
+  ld.rotation.y = Math.PI / 2; ld.position.set(-5, 0.7, -1.5);
+  const rd = ld.clone(); rd.rotation.y = -Math.PI / 2; rd.position.x = 5;
+  scene.add(ld, rd);
+
+  // 黑板（带板书纹理）
+  const board = new THREE.Mesh(new THREE.BoxGeometry(6.4, 1.9, 0.1), new THREE.MeshLambertMaterial({ map: boardTexture() }));
+  board.position.set(0, 2.2, -5.9);
   scene.add(board);
+  // 黑板框
+  const frame = box(6.7, 2.2, 0.08, new THREE.MeshLambertMaterial({ color: 0x8a5a34 }));
+  frame.position.set(0, 2.2, -5.95); scene.add(frame);
+
+  // 窗户（左墙）
+  const win = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.4), new THREE.MeshLambertMaterial({ color: 0xaed6ee }));
+  win.rotation.y = Math.PI / 2; win.position.set(-4.98, 2.1, -1.5);
+  scene.add(win);
+
   // 讲台
-  const podium = new THREE.Mesh(new THREE.BoxGeometry(2, 0.9, 1), new THREE.MeshLambertMaterial({ color: 0x8a5a34 }));
-  podium.position.set(0, 0.45, -4.4);
+  const podium = box(2.2, 0.9, 1, new THREE.MeshLambertMaterial({ color: 0x8a5a34 }));
+  podium.position.set(0, 0.45, -4.6); podium.castShadow = true;
   scene.add(podium);
 
   // 老师
-  teacher = makePerson(0x5a6b8a, 1.25);
-  teacher.position.set(0, 0, -3.7);
-  teacherBodyMat = teacher.userData.bodyMat;
+  teacher = makeTeacher();
+  teacher.position.set(0, 0, -3.8);
   scene.add(teacher);
 
-  // 后排同学
+  // 前排同学
   for (let i = 0; i < npcXs.length; i++) {
-    const n = makePerson(0x7fa8d6, 0.95);
-    n.position.set(npcXs[i], 0, -1.2);
-    scene.add(n);
-    scene.add(makeDesk(npcXs[i], -1.2));
+    const shirts = [0x7fa8d6, 0xe8a3c0, 0x7fa8d6, 0xe8a3c0, 0x7fa8d6];
+    const hairs = [0x2b2018, 0x4a2f1d, 0x2b2018, 0x6b4423, 0x2b2018];
+    const n = makeKid({ shirt: shirts[i], hair: hairs[i], scale: 0.95 });
+    n.position.set(npcXs[i], 0, -1.4);
+    scene.add(n); scene.add(makeDesk(npcXs[i], -1.4, true));
     npcGroups.push(n);
-    const star = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.25, 0.25), new THREE.MeshLambertMaterial({ color: 0xffd23f }));
-    star.position.set(npcXs[i], 1.6, -1.2);
-    star.visible = false;
-    scene.add(star);
-    npcStars.push(star);
+    const star = box(0.25, 0.25, 0.25, new THREE.MeshLambertMaterial({ color: 0xffd23f }));
+    star.position.set(npcXs[i], 1.7, -1.4); star.visible = false;
+    scene.add(star); npcStars.push(star);
+  }
+  // 后排同学（错开）
+  for (let i = 0; i < backXs.length; i++) {
+    const n = makeKid({ shirt: i % 2 ? 0xe8a3c0 : 0x7fa8d6, hair: 0x3a2a1a, scale: 0.95 });
+    n.position.set(backXs[i], 0, 0.1);
+    scene.add(n); scene.add(makeDesk(backXs[i], 0.1, true));
+    npcGroups.push(n);
+    const star = box(0.25, 0.25, 0.25, new THREE.MeshLambertMaterial({ color: 0xffd23f }));
+    star.position.set(backXs[i], 1.7, 0.1); star.visible = false;
+    scene.add(star); npcStars.push(star);
   }
 
-  // 玩家（第一人称：隐藏自己的模型，只保留身前课桌）
-  player = makePerson(0xe8a3c0, 1);
-  player.position.set(0, 0, ROW_Z);
-  player.visible = false;
-  scene.add(player);
-  scene.add(makeDesk(0, ROW_Z));
+  // 玩家课桌（自己桌上放零食）
+  playerDesk = makeDesk(0, ROW_Z, false);
+  const snack = box(0.3, 0.22, 0.2, new THREE.MeshLambertMaterial({ color: 0xf5b041 }));
+  snack.position.set(0, 0.84, 0);
+  playerDesk.add(snack);
+  scene.add(playerDesk);
 
   window.addEventListener('resize', onResize);
 }
 
 function onResize() {
   if (!renderer) return;
-  camera.aspect = stage.clientWidth / stage.clientHeight;
+  camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
-  renderer.setSize(stage.clientWidth, stage.clientHeight);
+  renderer.setSize(window.innerWidth, window.innerHeight);
 }
 
 // ---------- 逻辑 ----------
@@ -182,9 +368,10 @@ function reset() {
   px = 0; hp = 3; rageT = 30; spawnT = 0;
   books.forEach(b => scene.remove(b));
   books = [];
-  player.position.x = 0;
+  yaw = 0; pitch = 0;
+  teacherBodyMat.color.setHex(0x34495e);
+  teacher.position.x = 0;
   npcStars.forEach(s => s.visible = false);
-  teacherBodyMat.color.setHex(0x5a6b8a);
 }
 
 function say(t, dur) { msgEl.textContent = t; msgEl.style.opacity = 1; msgT = dur; }
@@ -192,7 +379,8 @@ function say(t, dur) { msgEl.textContent = t; msgEl.style.opacity = 1; msgT = du
 function enterRage() {
   state = 'rage';
   teacherBodyMat.color.setHex(0xc94f5a);
-  say('老师暴怒！拿书无差别攻击全班！', 2.5);
+  setFace(teacher, 'angry');
+  say('老师暴怒！拿书朝你砸过来，左右躲开！', 2.5);
 }
 
 function updateEat(dt) {
@@ -204,14 +392,22 @@ function updateEat(dt) {
   else if (teacherMode === 'face' && teacherT <= 0) { teacherMode = 'back'; teacherT = 2 + Math.random() * 2; }
 
   teacher.rotation.y = teacherMode === 'face' ? Math.PI : 0;
+  setFace(teacher, teacherMode === 'face' ? 'angry' : 'normal');
   const watched = teacherMode === 'face';
+
+  // 同学转头：吃东西时看向玩家
+  const lookTarget = eating ? Math.PI : 0;
+  for (const n of npcGroups) {
+    n.rotation.y += (lookTarget - n.rotation.y) * Math.min(1, dt * 4);
+    setFace(n, eating ? 'watch' : 'normal');
+  }
 
   if (eating && lockout <= 0) {
     if (watched) {
       detect += dt / 1.1;
       if (detect >= 1) {
         detect = 0; strikes++;
-        eating = false; lockout = 1.3; flashV = 0.5;
+        eating = false; lockout = 1.3; flashV = 0.5; badBuzz();
         say(strikes >= 3 ? '被抓第 3 次！' : '被老师抓住了！（' + strikes + '/3）', 1.6);
         if (strikes >= 3) { enterRage(); return; }
       }
@@ -220,6 +416,7 @@ function updateEat(dt) {
       snackFill += dt / 0.9;
       if (snackFill >= 1) {
         snackFill = 0; bites++; score += 10;
+        crunch();
         say('咔嚓！吃到一口 +10', 0.9);
       }
     }
@@ -232,15 +429,14 @@ function spawnBook() {
   const aimPlayer = Math.random() < 0.55;
   let tx = px, target = 'player', idx = -1;
   if (!aimPlayer) {
-    idx = Math.floor(Math.random() * npcXs.length);
-    tx = npcXs[idx]; target = 'npc';
+    idx = Math.floor(Math.random() * npcGroups.length);
+    tx = npcGroups[idx].position.x; target = 'npc';
   }
   const mat = new THREE.MeshLambertMaterial({ color: bookMats[Math.floor(Math.random() * bookMats.length)] });
-  const book = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.05, 0.28), mat);
-  book.position.set(0, 1.3, -3.7);
+  const book = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.05, 0.28), mat);
+  book.position.set(0, 1.3, -3.8);
   book.userData = { tx, target, idx };
-  scene.add(book);
-  books.push(book);
+  scene.add(book); books.push(book);
 }
 
 function updateRage(dt) {
@@ -248,8 +444,8 @@ function updateRage(dt) {
   const spd = 3.2;
   if (keys.left || touchL) px -= spd * dt;
   if (keys.right || touchR) px += spd * dt;
-  px = Math.max(-3.2, Math.min(3.2, px));
-  player.position.x = px;
+  px = Math.max(-3.4, Math.min(3.4, px));
+  teacher.position.x = px;
 
   spawnT -= dt;
   if (spawnT <= 0) { spawnT = 0.45 + Math.random() * 0.25; spawnBook(); }
@@ -260,14 +456,13 @@ function updateRage(dt) {
     b.position.z += (ROW_Z - b.position.z) * dt * 2.2;
     b.rotation.x += dt * 9; b.rotation.z += dt * 7;
     if (b.position.z >= ROW_Z - 0.2) {
-      scene.remove(b);
-      b.userData.done = true;
+      scene.remove(b); b.userData.done = true;
       if (u.target === 'player') {
         if (Math.abs(b.position.x - px) < 0.85) {
-          hp--; flashV = 0.4;
+          hp--; flashV = 0.4; badBuzz();
           say('被书砸中！（剩 ' + hp + ' 格）', 1.2);
         }
-      } else {
+      } else if (u.idx >= 0) {
         npcStars[u.idx].visible = true;
         setTimeout(() => { npcStars[u.idx].visible = false; }, 1000);
       }
@@ -295,10 +490,12 @@ function updateHUD() {
     statusEl.textContent = s;
     btnEat.style.display = 'block';
     btnLeft.classList.remove('show'); btnRight.classList.remove('show');
+    tipEl.style.display = 'block';
   } else if (state === 'rage') {
     statusEl.textContent = '❤️'.repeat(Math.max(0, hp)) + '  ' + Math.ceil(rageT) + 's';
     btnEat.style.display = 'none';
     btnLeft.classList.add('show'); btnRight.classList.add('show');
+    tipEl.style.display = 'none';
   } else {
     btnEat.style.display = 'none';
     btnLeft.classList.remove('show'); btnRight.classList.remove('show');
@@ -306,24 +503,41 @@ function updateHUD() {
 }
 
 // ---------- 输入 ----------
-const keys = { left: false, right: false };
-let touchL = false, touchR = false;
+hold(btnEat, () => { if (state === 'eat') eating = true; }, () => eating = false);
+hold(btnLeft, () => touchL = true, () => touchL = false);
+hold(btnRight, () => touchR = true, () => touchR = false);
 
 function hold(el, on, off) {
   el.addEventListener('pointerdown', e => { e.preventDefault(); on(); });
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => el.addEventListener(ev, off));
 }
-hold(btnEat, () => { if (state === 'eat') eating = true; }, () => eating = false);
-hold(btnLeft, () => touchL = true, () => touchL = false);
-hold(btnRight, () => touchR = true, () => touchR = false);
 
-ovBtn.addEventListener('click', () => { reset(); state = 'eat'; overlay.style.display = 'none'; });
+// 拖拽转视角
+let dragging = false, lastX = 0, lastY = 0;
+cvs.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+window.addEventListener('pointermove', e => {
+  if (!dragging) return;
+  const dx = e.clientX - lastX, dy = e.clientY - lastY;
+  lastX = e.clientX; lastY = e.clientY;
+  yaw -= dx * 0.006;
+  pitch += dy * 0.003;
+  yaw = Math.max(-1.2, Math.min(1.2, yaw));
+  pitch = Math.max(-0.4, Math.min(0.4, pitch));
+});
+window.addEventListener('pointerup', () => dragging = false);
+
+ovBtn.addEventListener('click', () => { initAudio(); reset(); state = 'eat'; overlay.style.display = 'none'; });
+
+fsBtn.addEventListener('click', () => {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+});
 
 window.addEventListener('keydown', e => {
   if (e.code === 'Space') { e.preventDefault(); if (state === 'eat') eating = true; }
   if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
   if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
-  if ((state === 'menu' || state === 'over') && (e.code === 'Enter' || e.code === 'Space')) { reset(); state = 'eat'; overlay.style.display = 'none'; }
+  if ((state === 'menu' || state === 'over') && (e.code === 'Enter' || e.code === 'Space')) { initAudio(); reset(); state = 'eat'; overlay.style.display = 'none'; }
 });
 window.addEventListener('keyup', e => {
   if (e.code === 'Space') eating = false;
@@ -343,9 +557,16 @@ function loop(now) {
   if (state === 'eat') updateEat(dt);
   else if (state === 'rage') updateRage(dt);
 
-  // 第一人称：相机跟随玩家左右平移
+  // 相机：第一人称，跟随玩家 x，按 yaw/pitch 环视
   camera.position.x = px;
-  camera.lookAt(px, 1.0, -6);
+  camera.position.y = 1.4;
+  camera.position.z = ROW_Z + 0.3;
+  const dir = new THREE.Vector3(
+    Math.sin(yaw) * Math.cos(pitch),
+    Math.sin(pitch),
+    -Math.cos(yaw) * Math.cos(pitch)
+  );
+  camera.lookAt(camera.position.clone().add(dir));
 
   updateHUD();
   renderer.render(scene, camera);
