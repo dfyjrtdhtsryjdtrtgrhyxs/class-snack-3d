@@ -51,7 +51,7 @@
 <div class="tip" id="tip">单指 / 鼠标按住拖拽可转动视角</div>
 <div id="flash"></div>
 <div id="overlay">
-  <div id="ovTitle">课堂偷吃大战 3D · 精修版</div>
+  <div id="ovTitle">课堂偷吃大战 3D · 高中教室</div>
   <div id="ovSub">按住偷吃推进进度，等游标滑进黄色区域点「锁定」才算吃到一口<br>错过黄区或点偏会露馅：出声、全班转头、被老师发现一次<br>被抓 3 次 → 老师暴怒拿书砸全班；拖拽环视，左右移动躲开飞书</div>
   <button id="ovBtn">开始上课</button>
 </div>
@@ -133,17 +133,27 @@ let touchL = false, touchR = false;
 function boardTexture() {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
   const x = c.getContext('2d');
-  x.fillStyle = '#2e6b4f'; x.fillRect(0, 0, 1024, 512);
-  x.fillStyle = '#f5f2e8';
-  x.font = 'bold 46px sans-serif'; x.fillText('数学公开课', 40, 70);
-  x.font = '34px sans-serif';
-  x.fillText('例题 1  解方程：2x + 6 = 20', 40, 170);
-  x.fillText('解：2x = 14 ， x = 7', 40, 235);
-  x.fillText('课堂练习：', 580, 170);
-  x.fillText('1.  3x - 4 = 11', 580, 235);
-  x.fillText('2.  5x + 2 = 17', 580, 295);
-  x.strokeStyle = 'rgba(255,255,255,.45)';
-  x.beginPath(); x.moveTo(40, 270); x.lineTo(500, 270); x.stroke();
+  x.fillStyle = '#28584a'; x.fillRect(0, 0, 1024, 512);
+  x.fillStyle = '#f2efe2';
+  x.font = 'bold 44px sans-serif'; x.fillText('高二（3）班 · 数学', 40, 72);
+  x.font = '32px sans-serif';
+  x.fillText('例 1  求 f(x) = x³ - 3x 的单调区间', 40, 175);
+  x.fillText("f'(x) = 3x² - 3，令 f'(x) = 0", 40, 240);
+  x.fillText('x = ±1 ，列表判断单调性', 40, 305);
+  x.fillText('随堂练习：', 600, 175);
+  x.fillText('1. 求 y = sin2x 的导数', 600, 240);
+  x.fillText('2. 求函数极值点', 600, 305);
+  x.strokeStyle = 'rgba(255,255,255,.4)';
+  x.beginPath(); x.moveTo(40, 278); x.lineTo(520, 278); x.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function bannerTexture() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 128;
+  const x = c.getContext('2d');
+  x.fillStyle = '#a83232'; x.fillRect(0, 0, 1024, 128);
+  x.fillStyle = '#f5e6c8'; x.font = 'bold 56px sans-serif';
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText('拼搏进取 · 决胜高考', 512, 66);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 function labelTexture(text, bg) {
@@ -178,69 +188,69 @@ function setFace(g, mood) {
     u.mouth.scale.y = 0.6;
   } else if (mood === 'happy') {
     u.browL.rotation.z = 0.25; u.browR.rotation.z = -0.25;
-    u.mouth.position.y = 1.0;
+    u.mouth.position.y = 1.36;
   } else {
     u.browL.rotation.z = 0; u.browR.rotation.z = 0;
-    u.mouth.scale.y = 1; u.mouth.position.y = 1.02;
+    u.mouth.scale.y = 1; u.mouth.position.y = 1.34;
   }
 }
 
 function makeKid(o) {
   const g = new THREE.Group();
-  const skin = o.skin || 0xf2c9a4;
+  const skin = o.skin || 0xecc39e;
   const skinMat = new THREE.MeshLambertMaterial({ color: skin });
   const shirtMat = new THREE.MeshLambertMaterial({ color: o.shirt });
-  const legMat = new THREE.MeshLambertMaterial({ color: 0x3a3f55 });
+  const legMat = new THREE.MeshLambertMaterial({ color: 0x2f3542 });
 
-  // 短粗小腿
-  const legL = cyl(0.07, 0.06, 0.24, legMat); legL.position.set(-0.13, 0.12, 0);
-  const legR = legL.clone(); legR.position.x = 0.13;
-  // 圆滚滚宝宝躯干 + 小肚子
-  const body = cyl(0.24, 0.28, 0.46, shirtMat); body.position.y = 0.5;
-  const belly = sph(0.2, shirtMat); belly.position.set(0, 0.44, 0.08); belly.scale.set(1, 0.9, 0.8);
-  // 手臂贴近身体两侧，下端微垂，加小手
-  const armL = cyl(0.055, 0.05, 0.28, shirtMat); armL.position.set(-0.27, 0.52, 0); armL.rotation.z = 0.18;
-  const armR = armL.clone(); armR.position.x = 0.27; armR.rotation.z = -0.18;
-  const handL = sph(0.06, skinMat); handL.position.set(-0.3, 0.36, 0);
-  const handR = handL.clone(); handR.position.x = 0.3;
-
-  // 头
-  const head = sph(0.32, skinMat); head.position.y = 1.1;
-
-  // 头发：头顶小半球（只盖头顶），额上薄刘海，后脑发片；都不压眼睛
-  const hairMat = new THREE.MeshLambertMaterial({ color: o.hair });
-  const hairTop = new THREE.Mesh(new THREE.SphereGeometry(0.335, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.42), hairMat);
-  hairTop.position.y = 1.15;
-  const hairBack = sph(0.28, hairMat); hairBack.position.set(0, 1.06, -0.15); hairBack.scale.set(1, 0.95, 0.7);
-  const bang = sph(0.16, hairMat); bang.position.set(0, 1.23, 0.2); bang.scale.set(1.15, 0.42, 0.6);
-  const hairParts = [hairTop, hairBack, bang];
-  // 女孩披肩长发
+  // 长腿（高中生比例）
+  const legL = cyl(0.07, 0.06, 0.5, legMat); legL.position.set(-0.11, 0.25, 0);
+  const legR = legL.clone(); legR.position.x = 0.11;
+  // 躯干：修身校服上衣
+  const body = cyl(0.21, 0.24, 0.52, shirtMat); body.position.y = 0.76;
+  // 女生短裙
   if (o.longHair) {
-    const sideL = sph(0.1, hairMat); sideL.position.set(-0.25, 0.82, -0.04); sideL.scale.set(0.8, 1.5, 0.8);
-    const sideR = sideL.clone(); sideR.position.x = 0.25;
+    const skirt = cyl(0.25, 0.2, 0.18, legMat); skirt.position.y = 0.62;
+    g.add(skirt);
+  }
+  // 手臂自然下垂
+  const armL = cyl(0.05, 0.045, 0.42, shirtMat); armL.position.set(-0.25, 0.77, 0); armL.rotation.z = 0.12;
+  const armR = armL.clone(); armR.position.x = 0.25; armR.rotation.z = -0.12;
+  const handL = sph(0.055, skinMat); handL.position.set(-0.28, 0.5, 0);
+  const handR = handL.clone(); handR.position.x = 0.28;
+
+  // 头（略椭圆，成熟脸型）
+  const head = sph(0.24, skinMat); head.position.y = 1.42; head.scale.set(1, 1.08, 0.95);
+
+  // 头发：头顶半球 + 后脑 + 额上薄刘海，不压眼
+  const hairMat = new THREE.MeshLambertMaterial({ color: o.hair });
+  const hairTop = new THREE.Mesh(new THREE.SphereGeometry(0.25, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.42), hairMat);
+  hairTop.position.y = 1.44;
+  const hairBack = sph(0.23, hairMat); hairBack.position.set(0, 1.37, -0.12); hairBack.scale.set(1, 0.95, 0.7);
+  const bang = sph(0.13, hairMat); bang.position.set(0, 1.52, 0.14); bang.scale.set(1.2, 0.4, 0.6);
+  const hairParts = [hairTop, hairBack, bang];
+  // 女生披肩长发
+  if (o.longHair) {
+    const sideL = sph(0.085, hairMat); sideL.position.set(-0.22, 1.05, -0.03); sideL.scale.set(0.8, 1.6, 0.8);
+    const sideR = sideL.clone(); sideR.position.x = 0.22;
     hairParts.push(sideL, sideR);
   }
 
   // 眼睛（头前 +z）
   const eyeW = new THREE.MeshLambertMaterial({ color: 0xffffff });
   const pupM = new THREE.MeshLambertMaterial({ color: 0x222222 });
-  const eyeL = sph(0.058, eyeW); eyeL.position.set(-0.11, 1.1, 0.26);
-  const eyeR = sph(0.058, eyeW); eyeR.position.set(0.11, 1.1, 0.26);
-  const pupL = sph(0.028, pupM); pupL.position.set(-0.11, 1.09, 0.305);
-  const pupR = sph(0.028, pupM); pupR.position.set(0.11, 1.09, 0.305);
+  const eyeL = sph(0.048, eyeW); eyeL.position.set(-0.095, 1.42, 0.19);
+  const eyeR = sph(0.048, eyeW); eyeR.position.set(0.095, 1.42, 0.19);
+  const pupL = sph(0.023, pupM); pupL.position.set(-0.095, 1.41, 0.225);
+  const pupR = sph(0.023, pupM); pupR.position.set(0.095, 1.41, 0.225);
   // 眉毛
   const browM = new THREE.MeshLambertMaterial({ color: o.hair });
-  const browL = box(0.12, 0.03, 0.02, browM); browL.position.set(-0.11, 1.2, 0.28);
-  const browR = box(0.12, 0.03, 0.02, browM); browR.position.set(0.11, 1.2, 0.28);
+  const browL = box(0.11, 0.025, 0.02, browM); browL.position.set(-0.095, 1.52, 0.2);
+  const browR = box(0.11, 0.025, 0.02, browM); browR.position.set(0.095, 1.52, 0.2);
   // 嘴
-  const mouth = box(0.12, 0.03, 0.02, new THREE.MeshLambertMaterial({ color: 0x8a4a3a }));
-  mouth.position.set(0, 1.0, 0.28);
-  // 腮红
-  const blushM = new THREE.MeshLambertMaterial({ color: 0xf7a8a8 });
-  const blushL = sph(0.048, blushM); blushL.position.set(-0.2, 1.03, 0.24);
-  const blushR = sph(0.048, blushM); blushR.position.set(0.2, 1.03, 0.24);
+  const mouth = box(0.11, 0.025, 0.02, new THREE.MeshLambertMaterial({ color: 0x8a4a3a }));
+  mouth.position.set(0, 1.34, 0.2);
 
-  g.add(legL, legR, body, belly, armL, armR, handL, handR, head, ...hairParts, eyeL, eyeR, pupL, pupR, browL, browR, mouth, blushL, blushR);
+  g.add(legL, legR, body, armL, armR, handL, handR, head, ...hairParts, eyeL, eyeR, pupL, pupR, browL, browR, mouth);
   g.scale.setScalar(o.scale || 1);
   g.userData = { head, browL, browR, mouth, body, baseYaw: 0 };
   g.traverse(m => { m.castShadow = true; });
@@ -248,16 +258,16 @@ function makeKid(o) {
 }
 
 function makeTeacher() {
-  const g = makeKid({ shirt: 0x34495e, hair: 0x2b2018, scale: 1.25, skin: 0xf2c9a4 });
+  const g = makeKid({ shirt: 0x34495e, hair: 0x2b2018, scale: 1.15, skin: 0xecc39e });
   // 眼镜
   const glassM = new THREE.MeshLambertMaterial({ color: 0x222222 });
-  const gl = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.012, 8, 16), glassM);
-  gl.position.set(-0.12, 1.14, 0.33);
-  const gr = gl.clone(); gr.position.x = 0.12;
-  const bridge = box(0.06, 0.015, 0.015, glassM); bridge.position.set(0, 1.14, 0.33);
+  const gl = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.011, 8, 16), glassM);
+  gl.position.set(-0.1, 1.42, 0.24);
+  const gr = gl.clone(); gr.position.x = 0.1;
+  const bridge = box(0.05, 0.014, 0.014, glassM); bridge.position.set(0, 1.42, 0.24);
   // 马尾
-  const pony = sph(0.14, new THREE.MeshLambertMaterial({ color: 0x2b2018 }));
-  pony.position.set(0, 1.2, -0.34);
+  const pony = sph(0.12, new THREE.MeshLambertMaterial({ color: 0x2b2018 }));
+  pony.position.set(0, 1.45, -0.28);
   g.add(gl, gr, bridge, pony);
   teacherBodyMat = g.userData.body.material;
   return g;
@@ -301,8 +311,8 @@ function initScene() {
   scene.background = new THREE.Color(0xbfd6e8);
   scene.fog = new THREE.Fog(0xbfd6e8, 12, 22);
 
-  camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 100);
-  camera.position.set(0, 1.4, ROW_Z + 0.3);
+  camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
+  camera.position.set(0, 1.58, ROW_Z + 0.55);
 
   // 光影
   const hemi = new THREE.HemisphereLight(0xcfe8ff, 0xc9a878, 0.7);
@@ -323,6 +333,33 @@ function initScene() {
   floor.rotation.x = -Math.PI / 2; floor.position.z = -1.5;
   floor.receiveShadow = true;
   scene.add(floor);
+
+  // 天花板 + 吊顶横梁
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(10, 9), new THREE.MeshLambertMaterial({ color: 0xe8e6df }));
+  ceil.rotation.x = Math.PI / 2; ceil.position.set(0, 3.6, -1.5);
+  scene.add(ceil);
+  const beamM = new THREE.MeshLambertMaterial({ color: 0xcfccc2 });
+  for (let bx = -3; bx <= 3; bx += 3) {
+    const beam = box(0.18, 0.16, 9, beamM); beam.position.set(bx, 3.5, -1.5); scene.add(beam);
+  }
+  // 日光灯（发光板 + 补光）
+  const lampM = new THREE.MeshBasicMaterial({ color: 0xfff7e0 });
+  for (const lx of [-1.6, 1.6]) {
+    const lamp = box(1.8, 0.05, 0.3, lampM); lamp.position.set(lx, 3.55, -1.5); scene.add(lamp);
+    const pl = new THREE.PointLight(0xfff2d8, 0.5, 8); pl.position.set(lx, 3.3, -1.5); scene.add(pl);
+  }
+  // 吊扇
+  const fan = new THREE.Group();
+  fan.add(sph(0.12, new THREE.MeshLambertMaterial({ color: 0x9aa0a6 })));
+  const bladeM = new THREE.MeshLambertMaterial({ color: 0xb8bcc2 });
+  for (let k = 0; k < 3; k++) {
+    const blade = box(0.7, 0.02, 0.14, bladeM); blade.position.x = 0.35;
+    const holder = new THREE.Group(); holder.rotation.y = k * Math.PI * 2 / 3; holder.add(blade); fan.add(holder);
+  }
+  fan.position.set(0, 3.45, -1.5); scene.add(fan);
+  // 风扇慢转
+  const fanSpin = () => { fan.rotation.y += 0.01; requestAnimationFrame(fanSpin); };
+  fanSpin();
 
   // 后墙（上白下绿墙裙）
   const wallWhite = new THREE.Mesh(new THREE.PlaneGeometry(10, 2.2), new THREE.MeshLambertMaterial({ color: 0xf2efe9 }));
@@ -348,15 +385,65 @@ function initScene() {
   const frame = box(6.7, 2.2, 0.08, new THREE.MeshLambertMaterial({ color: 0x8a5a34 }));
   frame.position.set(0, 2.2, -5.95); scene.add(frame);
 
-  // 窗户（左墙）
-  const win = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.4), new THREE.MeshLambertMaterial({ color: 0xaed6ee }));
-  win.rotation.y = Math.PI / 2; win.position.set(-4.98, 2.1, -1.5);
-  scene.add(win);
+  // 标语横幅
+  const banner = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 0.55), new THREE.MeshLambertMaterial({ map: bannerTexture() }));
+  banner.position.set(0, 3.15, -5.92); scene.add(banner);
+
+  // 时钟
+  const clock = new THREE.Group();
+  const clockFace = sph(0.28, new THREE.MeshLambertMaterial({ color: 0xffffff })); clockFace.scale.z = 0.15;
+  const handM = new THREE.MeshLambertMaterial({ color: 0x222222 });
+  const h1 = box(0.02, 0.18, 0.01, handM); h1.position.y = 0.05; h1.rotation.z = 0.6;
+  const h2 = box(0.015, 0.13, 0.01, handM); h2.position.y = 0.04; h2.rotation.z = -0.8;
+  clock.add(clockFace, h1, h2);
+  clock.position.set(3.7, 2.7, -5.9); scene.add(clock);
+
+  // 公告栏（木框 + 几张通知纸）
+  const noticeFrame = box(1.8, 1.3, 0.06, new THREE.MeshLambertMaterial({ color: 0x8a5a34 }));
+  noticeFrame.position.set(-4.0, 2.2, -5.93); scene.add(noticeFrame);
+  const paperM = new THREE.MeshLambertMaterial({ color: 0xf7f4ea });
+  const papers = [[-0.45, 0.2], [0.15, 0.25], [-0.2, -0.25], [0.4, -0.2]];
+  for (const [pxp, pyp] of papers) {
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.5), paperM);
+    p.position.set(-4.0 + pxp, 2.2 + pyp, -5.89); scene.add(p);
+  }
+
+  // 左右墙成对窗户 + 窗帘
+  const winM = new THREE.MeshLambertMaterial({ color: 0xaed6ee });
+  const curtainM = new THREE.MeshLambertMaterial({ color: 0xd9c9a8 });
+  const winZ = [-3, 0.5];
+  for (const wz of winZ) {
+    for (const side of [-1, 1]) {
+      const win = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.3), winM);
+      win.rotation.y = side * Math.PI / 2; win.position.set(side * 4.98, 2.0, wz);
+      scene.add(win);
+      const c1 = box(0.06, 1.4, 0.3, curtainM); c1.position.set(side * 4.95, 2.0, wz - 0.75); scene.add(c1);
+      const c2 = c1.clone(); c2.position.z = wz + 0.75; scene.add(c2);
+    }
+  }
 
   // 讲台
   const podium = box(2.2, 0.9, 1, new THREE.MeshLambertMaterial({ color: 0x8a5a34 }));
   podium.position.set(0, 0.45, -4.6); podium.castShadow = true;
   scene.add(podium);
+  // 讲台桌面物品：粉笔盒、教案书本、水杯
+  const chalk = box(0.22, 0.08, 0.16, new THREE.MeshLambertMaterial({ color: 0xf0f0f0 }));
+  chalk.position.set(-0.6, 0.94, -4.6); scene.add(chalk);
+  const bookA = box(0.3, 0.05, 0.22, new THREE.MeshLambertMaterial({ color: 0xc0392b }));
+  bookA.position.set(0.5, 0.93, -4.6); scene.add(bookA);
+  const bookB = box(0.28, 0.04, 0.2, new THREE.MeshLambertMaterial({ color: 0x2980b9 }));
+  bookB.position.set(0.5, 0.98, -4.6); scene.add(bookB);
+  const cup = cyl(0.05, 0.045, 0.12, new THREE.MeshLambertMaterial({ color: 0x95a5a6 }));
+  cup.position.set(0.85, 0.96, -4.6); scene.add(cup);
+
+  // 右墙储物柜
+  const lockM = new THREE.MeshLambertMaterial({ color: 0x7d93a8 });
+  for (let i = 0; i < 3; i++) {
+    const locker = box(0.5, 1.8, 0.4, lockM);
+    locker.position.set(4.78, 0.9, 1.7 + i * 0.65); scene.add(locker);
+    const slot = box(0.02, 0.12, 0.2, new THREE.MeshLambertMaterial({ color: 0x51606d }));
+    slot.position.set(4.53, 1.1, 1.7 + i * 0.65); scene.add(slot);
+  }
 
   // 老师
   teacher = makeTeacher();
@@ -365,26 +452,26 @@ function initScene() {
 
   // 前排同学
   for (let i = 0; i < npcXs.length; i++) {
-    const shirts = [0x7fa8d6, 0xe8a3c0, 0x7fa8d6, 0xe8a3c0, 0x7fa8d6];
+    const shirts = [0x2c3e50, 0xeef1f5, 0x2c3e50, 0xeef1f5, 0x2c3e50];
     const hairs = [0x2b2018, 0x4a2f1d, 0x2b2018, 0x6b4423, 0x2b2018];
-    const n = makeKid({ shirt: shirts[i], hair: hairs[i], longHair: shirts[i] === 0xe8a3c0, scale: 0.95 });
+    const n = makeKid({ shirt: shirts[i], hair: hairs[i], longHair: shirts[i] === 0xeef1f5, scale: 0.95 });
     n.position.set(npcXs[i], 0, -1.55);
     n.rotation.y = Math.PI;
     scene.add(n); scene.add(makeDesk(npcXs[i], -2.05, true));
     npcGroups.push(n);
     const star = box(0.25, 0.25, 0.25, new THREE.MeshLambertMaterial({ color: 0xffd23f }));
-    star.position.set(npcXs[i], 1.7, -1.55); star.visible = false;
+    star.position.set(npcXs[i], 1.95, -1.55); star.visible = false;
     scene.add(star); npcStars.push(star);
   }
   // 后排同学（错开）
   for (let i = 0; i < backXs.length; i++) {
-    const n = makeKid({ shirt: i % 2 ? 0xe8a3c0 : 0x7fa8d6, hair: 0x3a2a1a, longHair: i % 2 === 1, scale: 0.95 });
+    const n = makeKid({ shirt: i % 2 ? 0xeef1f5 : 0x2c3e50, hair: 0x3a2a1a, longHair: i % 2 === 1, scale: 0.95 });
     n.position.set(backXs[i], 0, 0.0);
     n.rotation.y = Math.PI;
     scene.add(n); scene.add(makeDesk(backXs[i], -0.5, true));
     npcGroups.push(n);
     const star = box(0.25, 0.25, 0.25, new THREE.MeshLambertMaterial({ color: 0xffd23f }));
-    star.position.set(backXs[i], 1.7, 0.0); star.visible = false;
+    star.position.set(backXs[i], 1.95, 0.0); star.visible = false;
     scene.add(star); npcStars.push(star);
   }
 
@@ -433,6 +520,7 @@ function say(t, dur) { msgEl.textContent = t; msgEl.style.opacity = 1; msgT = du
 function enterRage() {
   state = 'rage';
   teacherBodyMat.color.setHex(0xc94f5a);
+  teacher.rotation.y = 0;
   setFace(teacher, 'angry');
   say('老师暴怒！拿书朝你砸过来，左右躲开！', 2.5);
 }
@@ -503,28 +591,40 @@ function spawnBook() {
   }
   const mat = new THREE.MeshLambertMaterial({ color: bookMats[Math.floor(Math.random() * bookMats.length)] });
   const book = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.05, 0.28), mat);
-  book.position.set(0, 1.3, -3.8);
-  book.userData = { tx, target, idx };
+  // 抛物线参数：起点讲台，落到目标桌前；卡通重力，飞行时长 0.75s
+  const sx = 0, sy = 1.45, sz = -3.8;
+  const ex = tx, ey = 0.9, ez = ROW_Z - 0.1;
+  const T = 0.75, G = -4.5;
+  book.position.set(sx, sy, sz);
+  book.userData = {
+    target, idx, T, G, t: 0, sx, sy, sz, ex, ey, ez,
+    vx: (ex - sx) / T, vz: (ez - sz) / T,
+    vy: (ey - sy - 0.5 * G * T * T) / T
+  };
   scene.add(book); books.push(book);
 }
 
 function updateRage(dt) {
   rageT -= dt;
-  const spd = 3.2;
+  const spd = 1.6; // 主视角左右移动放慢
   if (keys.left || touchL) px -= spd * dt;
   if (keys.right || touchR) px += spd * dt;
-  px = Math.max(-3.4, Math.min(3.4, px));
-  teacher.position.x = px;
+  px = Math.max(-3.0, Math.min(3.0, px));
+  // 老师固定站在讲台，不跟随玩家
 
   spawnT -= dt;
-  if (spawnT <= 0) { spawnT = 0.45 + Math.random() * 0.25; spawnBook(); }
+  if (spawnT <= 0) { spawnT = 0.5 + Math.random() * 0.25; spawnBook(); }
 
   for (const b of books) {
     const u = b.userData;
-    b.position.x += (u.tx - b.position.x) * dt * 2.2;
-    b.position.z += (ROW_Z - b.position.z) * dt * 2.2;
+    u.t += dt;
+    const t = u.t;
+    // 水平匀速 + 竖直抛体
+    b.position.x = u.sx + u.vx * t;
+    b.position.z = u.sz + u.vz * t;
+    b.position.y = u.sy + u.vy * t + 0.5 * u.G * t * t;
     b.rotation.x += dt * 9; b.rotation.z += dt * 7;
-    if (b.position.z >= ROW_Z - 0.2) {
+    if (t >= u.T) {
       scene.remove(b); b.userData.done = true;
       if (u.target === 'player') {
         if (Math.abs(b.position.x - px) < 0.85) {
@@ -638,10 +738,10 @@ function loop(now) {
   if (state === 'eat') updateEat(dt);
   else if (state === 'rage') updateRage(dt);
 
-  // 相机：第一人称，跟随玩家 x，按 yaw/pitch 环视
+  // 相机：第一人称，退在自己桌后上方，按 yaw/pitch 环视
   camera.position.x = px;
-  camera.position.y = 1.4;
-  camera.position.z = ROW_Z + 0.3;
+  camera.position.y = 1.58;
+  camera.position.z = ROW_Z + 0.55;
   const dir = new THREE.Vector3(
     Math.sin(yaw) * Math.cos(pitch),
     Math.sin(pitch),
